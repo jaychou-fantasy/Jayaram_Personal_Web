@@ -11,7 +11,7 @@ export default function GameCanvas() {
         gl={{
           antialias: true,
           toneMapping: 4, // ACESFilmicToneMapping
-          toneMappingExposure: 1.0,
+          toneMappingExposure: 1.25,
           outputColorSpace: "srgb",
         }}
         camera={{

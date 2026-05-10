@@ -7,17 +7,21 @@ import SurfaceScatter from "@/components/planets/shared/SurfaceScatter";
 import TreeInstance from "./TreeInstance";
 
 /**
- * Scatters trees on Timber Hearth, avoiding spawn area and cave region.
+ * Scatters trees across Timber Hearth.
+ * Clustered in groves with natural clearings — avoids spawn, cave, ship, and river.
  */
 export default function Trees() {
   const avoidRegions = useMemo(
     () => [
-      // Spawn area (top of planet): clear a ~8 unit radius
-      { center: new THREE.Vector3(0, PLANET_RADIUS, 0), radius: 8 },
-      // Cave region (to be placed, reserve space)
-      { center: new THREE.Vector3(10, 8, 8), radius: 5 },
-      // Ship area
-      { center: new THREE.Vector3(7, 13, 7), radius: 5 },
+      // Spawn area — large clear zone
+      { center: new THREE.Vector3(0, PLANET_RADIUS, 0), radius: 9 },
+      // Cave entrance
+      { center: new THREE.Vector3(10, 10, 8), radius: 7 },
+      // Ship clearing
+      { center: new THREE.Vector3(7, 13, 7), radius: 6 },
+      // River corridor — keep banks clear
+      { center: new THREE.Vector3(0, 14, 3), radius: 4 },
+      { center: new THREE.Vector3(-2, 10, 6), radius: 4 },
     ],
     []
   );
@@ -25,7 +29,7 @@ export default function Trees() {
   return (
     <SurfaceScatter
       planetRadius={PLANET_RADIUS}
-      count={40}
+      count={70}
       avoidRegions={avoidRegions}
     >
       <TreeInstance />

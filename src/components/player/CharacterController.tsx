@@ -20,11 +20,8 @@ import {
 } from "@/utils/constants";
 import { useGameStore } from "@/stores/useGameStore";
 import {
-  getSurfaceNormal,
-  getGravityDirection,
   clampToSurface,
   isAboveSurface,
-  applyGravity,
   getSurfaceAlignment,
 } from "@/systems/gravity";
 import { getNearestGravityWell } from "@/systems/gravityRegistry";
@@ -58,6 +55,16 @@ export default function CharacterController() {
   const wasGroundedRef = useRef(true);
   const bobPhaseRef = useRef(0);
 
+  // Reusable temp objects — avoid per-frame allocations
+  const worldQuat = useRef(new THREE.Quaternion());
+  const forwardDir = useRef(new THREE.Vector3());
+  const rightDir = useRef(new THREE.Vector3());
+  const rawInput = useRef(new THREE.Vector3());
+  const targetVelocity = useRef(new THREE.Vector3());
+  const zeroVelocity = useRef(new THREE.Vector3());
+  const surfaceNormalVec = useRef(new THREE.Vector3());
+  const gravityDirVec = useRef(new THREE.Vector3());
+
   const setPlayerWorldPosition = useGameStore((s) => s.setPlayerWorldPosition);
   const throttleRef = useRef(0);
 
@@ -80,8 +87,10 @@ export default function CharacterController() {
 
     const planetCenter = gravityWell.center;
     const planetRadius = gravityWell.radius;
-    const surfaceNormal = getSurfaceNormal(rig.position, planetCenter);
-    const gravityDir = getGravityDirection(rig.position, planetCenter);
+
+    // Compute surface normal and gravity direction into reusable vectors
+    surfaceNormalVec.current.copy(rig.position).sub(planetCenter).normalize();
+    gravityDirVec.current.copy(planetCenter).sub(rig.position).normalize();
 
     // --- Mouse Look ---
     const { dx, dy } = consumeMouseDelta();
@@ -93,67 +102,92 @@ export default function CharacterController() {
     );
 
     // --- Movement Input ---
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    forward.projectOnPlane(surfaceNormal).normalize();
-    right.projectOnPlane(surfaceNormal).normalize();
+    // Compute camera WORLD quaternion: rig * yawPivot * pitchPivot * camera(identity)
+    // camera.quaternion is LOCAL (identity) — must use world quaternion for correct FPS directions
+    worldQuat.current.multiplyQuaternions(
+      rig.quaternion,
+      yawRef.current.quaternion
+    );
+    worldQuat.current.multiply(pitchRef.current.quaternion);
 
-    const rawInput = new THREE.Vector3(0, 0, 0);
-    if (isKeyDown("KeyW")) rawInput.add(forward);
-    if (isKeyDown("KeyS")) rawInput.sub(forward);
-    if (isKeyDown("KeyD")) rawInput.add(right);
-    if (isKeyDown("KeyA")) rawInput.sub(right);
+    forwardDir.current.set(0, 0, -1).applyQuaternion(worldQuat.current);
+    rightDir.current.set(1, 0, 0).applyQuaternion(worldQuat.current);
 
-    const hasInput = rawInput.length() > 0;
-    if (hasInput) rawInput.normalize();
+    // Project onto surface tangent plane so movement stays parallel to ground
+    forwardDir.current.projectOnPlane(surfaceNormalVec.current).normalize();
+    rightDir.current.projectOnPlane(surfaceNormalVec.current).normalize();
+
+    rawInput.current.set(0, 0, 0);
+    if (isKeyDown("KeyW")) rawInput.current.add(forwardDir.current);
+    if (isKeyDown("KeyS")) rawInput.current.sub(forwardDir.current);
+    if (isKeyDown("KeyD")) rawInput.current.add(rightDir.current);
+    if (isKeyDown("KeyA")) rawInput.current.sub(rightDir.current);
+
+    const hasInput = rawInput.current.length() > 0;
+    if (hasInput) rawInput.current.normalize();
 
     const sprinting = isKeyDown("ShiftLeft") || isKeyDown("ShiftRight");
     const maxSpeed = sprinting ? WALK_SPEED * SPRINT_MULTIPLIER : WALK_SPEED;
 
     // --- Acceleration / Deceleration ---
     const mv = moveVelocity.current;
-    const targetVelocity = rawInput.clone().multiplyScalar(maxSpeed);
+    targetVelocity.current.copy(rawInput.current).multiplyScalar(maxSpeed);
 
     if (hasInput) {
-      // Lerp toward target
-      mv.lerp(targetVelocity, MOVEMENT_ACCELERATION * dt);
+      // Frame-rate-independent lerp toward target velocity
+      mv.lerp(targetVelocity.current, 1 - Math.exp(-MOVEMENT_ACCELERATION * dt));
     } else {
-      // Decelerate toward zero
-      mv.lerp(new THREE.Vector3(0, 0, 0), MOVEMENT_DECELERATION * dt);
+      // Slow, weighty deceleration — preserves subtle momentum
+      mv.lerp(zeroVelocity.current, 1 - Math.exp(-MOVEMENT_DECELERATION * dt));
+    }
+
+    // --- Velocity dead zone — prevents floating-point creep when stationary ---
+    if (!hasInput && mv.length() < 0.001) {
+      mv.set(0, 0, 0);
     }
 
     rig.position.addScaledVector(mv, dt);
 
-    // --- Gravity ---
+    // --- Gravity & Ground Handling ---
     const vv = verticalVelocity.current;
-    applyGravity(vv, gravityDir, GRAVITY_STRENGTH, dt);
-    rig.position.addScaledVector(vv, dt);
-
-    // --- Ground Clamping ---
     wasGroundedRef.current = isGroundedRef.current;
 
-    if (!isAboveSurface(rig.position, planetCenter, planetRadius, EYE_HEIGHT)) {
+    if (isGroundedRef.current) {
+      // Grounded: clamp to surface every frame — no gravity oscillation
+      // Walking follows sphere curvature via tangent movement + radial clamp
       rig.position.copy(
         clampToSurface(rig.position, planetCenter, planetRadius, EYE_HEIGHT)
       );
-      const velAlongNormal = vv.dot(surfaceNormal);
-      if (velAlongNormal < 0) {
-        vv.addScaledVector(surfaceNormal, -velAlongNormal);
-      }
-      isGroundedRef.current = true;
-    } else {
-      isGroundedRef.current = false;
-    }
+      vv.set(0, 0, 0);
 
-    // --- Jump ---
-    if (isKeyDown("Space") && isGroundedRef.current) {
-      vv.addScaledVector(surfaceNormal, JUMP_VELOCITY);
-      isGroundedRef.current = false;
+      // Jump: launch upward along surface normal
+      if (isKeyDown("Space")) {
+        // Recompute normal at clamped position for correct launch direction
+        surfaceNormalVec.current.copy(rig.position).sub(planetCenter).normalize();
+        vv.addScaledVector(surfaceNormalVec.current, JUMP_VELOCITY);
+        isGroundedRef.current = false;
+      }
+    } else {
+      // Airborne: apply gravity, move, check for landing
+      vv.addScaledVector(gravityDirVec.current, GRAVITY_STRENGTH * dt);
+      rig.position.addScaledVector(vv, dt);
+
+      if (!isAboveSurface(rig.position, planetCenter, planetRadius, EYE_HEIGHT)) {
+        rig.position.copy(
+          clampToSurface(rig.position, planetCenter, planetRadius, EYE_HEIGHT)
+        );
+        vv.set(0, 0, 0);
+        isGroundedRef.current = true;
+      }
     }
 
     // --- Rig Rotation (align to surface normal) ---
-    const targetAlignment = getSurfaceAlignment(surfaceNormal);
-    rig.quaternion.slerp(targetAlignment, UP_SLERP_SPEED * dt);
+    // Skip slerp when already aligned — prevents quaternion micro-wobble
+    const targetAlignment = getSurfaceAlignment(surfaceNormalVec.current);
+    const qDot = Math.abs(rig.quaternion.dot(targetAlignment));
+    if (qDot < 0.9999) {
+      rig.quaternion.slerp(targetAlignment, UP_SLERP_SPEED * dt);
+    }
 
     // --- Head Bob ---
     const moveSpeed = mv.length();
