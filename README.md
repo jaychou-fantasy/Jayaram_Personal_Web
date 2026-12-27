@@ -21,3 +21,16 @@ npm run build
 ```
 
 Verify the recruiter home page on desktop/mobile and the archived play route after changing shared layout or styles.
+
+## Content-first preview v1
+
+Desktop-first content structure, with design intentionally provisional:
+
+- Home: Jayaram Chou / 周家鸿, Stellar Front flagship, two selected projects.
+- /projects/stellar-front and /projects/autobattlelike-val: Overview, media, systems, technical case, development timeline, status/roadmap.
+- /notes: Tutorials (personal explanations), Dev Logs, Learning Notes. ActionRoguelike is course practice, not a selected project.
+- /toolkit: curated reusable personal tools/components; private raw asset library excluded.
+- /about: biography, journey, beyond games, contact/CV placeholders.
+- /play: legacy playable planet remains separate.
+
+Aster Ring screenshot is from Stellar_Front commit 708a76c8a23b7c807a8626909645735e0653c44c (Docs/AsterRing/playtest/Station.png), optimized to WebP for portfolio display. Pending articles, achievements, screenshots, CV and public contact details are deliberately labeled until verified.

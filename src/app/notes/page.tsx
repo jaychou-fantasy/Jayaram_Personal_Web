@@ -1,0 +1,4 @@
+import {portfolio} from "@/content/portfolio";
+import {Shell,Title,Placeholder,styles} from "../archive";
+export const metadata={title:"Learning & Dev Notes | Jayaram Chou"};
+export default function Page(){return <Shell><Title label="LEARNING & DEV NOTES" title="学习与开发笔记" description="用自己的理解讲教程、记录独立开发中的问题，也保留学习时期的真实经验。"/><div className={styles.detail}><div className={styles.toc}>{portfolio.notes.map(n=><a key={n.id} href={"#"+n.id}>{n.title}</a>)}</div>{portfolio.notes.map(n=><section className={styles.detailSection} key={n.id} id={n.id}><div className={styles.eyebrow}>{n.label}</div><h2>{n.title}</h2><p>{n.description}</p><ul className={styles.noteTopics}>{n.topics.map(t=><li key={t}>{t}<span>选题 · 待整理</span></li>)}</ul><Placeholder>正文位置预留。发布前补充个人讲述、例子、参考来源与适用版本。</Placeholder></section>)}</div></Shell>}
