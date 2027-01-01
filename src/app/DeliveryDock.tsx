@@ -31,11 +31,11 @@ export default function DeliveryDock() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  if (!folders.length) return null;
+  if (!folders.length) return <div style={{textAlign:'right',padding:'8px 0'}}><a href="/archive.html" style={{color:'#aabcda',fontSize:13}}>私人交付库 ↗</a></div>;
   return <section aria-label="交付进度" style={{borderBottom:"1px solid var(--line)",padding:"14px 0"}}>
-    <button type="button" onClick={()=>setOpen(!open)} aria-expanded={open}
+    <a href="/archive.html" style={{color:"#cce4ff",marginRight:24}}>查看最新交付 ↗</a><button type="button" onClick={()=>setOpen(!open)} aria-expanded={open}
       style={{background:"none", border:0, color:"#d7e6ff", fontSize:15, cursor:"pointer",padding:"6px 0"}}>
-      ✦　交付进度　{open ? "−" : "+"}
+      备用资料库　{open ? "−" : "+"}
     </button>
     {open && <div style={{padding:"12px 0 18px"}}>
       <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
@@ -52,3 +52,4 @@ export default function DeliveryDock() {
     </div>}
   </section>;
 }
+
