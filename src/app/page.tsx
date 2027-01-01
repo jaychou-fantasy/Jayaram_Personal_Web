@@ -1,9 +1,12 @@
-import CanvasWrapper from "@/components/canvas/CanvasWrapper";
-
-export default function Page() {
-  return (
-    <main className="w-screen h-screen">
-      <CanvasWrapper />
-    </main>
-  );
+import Link from "next/link";
+import { portfolio } from "@/content/portfolio";
+import { Shell, styles } from "./archive";
+export default function Page(){
+ const featured=portfolio.projects[0];
+ return <Shell><section className={styles.hero}><div className={styles.heroPhoto}><img src={featured.media} alt="Stellar Front Aster Ring 空间站实机截图"/></div><div className={styles.heroCopy}><div className={styles.eyebrow}>✦ GAMEPLAY PROGRAMMER / PORTFOLIO</div><h1>Jayaram<br/>Chou</h1><div className={styles.cn}>周家鸿</div><div className={styles.role}>UE / C++ Gameplay Programmer · 2028 届</div><p>专注游戏玩法系统与游戏开发，探索复杂的多人世界和可解释的 AI 决策。</p><Link className={styles.button} href="#projects">浏览代表作品 ↓</Link></div><div className={styles.feature}><div className={styles.eyebrow}>✦ 01 / FEATURED PROJECT</div><h2>{featured.title}</h2><p>{featured.subtitle} · {featured.status}</p><Link className={styles.link} href="/projects/stellar-front">进入项目详情 ↗</Link></div></section>
+ <section className={styles.section} id="projects"><div className={styles.sectionHead}><div><div className={styles.eyebrow}>01 / SELECTED PROJECTS</div><h2>代表作品</h2></div><p>两个独立开发的游戏项目。了解玩法、技术系统、开发决策与当前进度。</p></div><div className={`${styles.grid} ${styles.two}`}>{portfolio.projects.map(p=><Link href={`/projects/${p.id}`} className={styles.card} key={p.id}><div className={styles.cardMedia}>{p.media?<img src={p.media} alt="Aster Ring 实机画面"/>:<span>TACTICAL SIMULATION · 实机素材待补</span>}</div><div className={styles.eyebrow}>{p.number} / {p.label}</div><h3>{p.title}</h3><p>{p.description}</p><div className={styles.tagRow}>{p.tags.map(t=><span className={styles.tag} key={t}>{t}</span>)}</div><span className={styles.status}>{p.status} · 查看完整案例 ↗</span></Link>)}</div></section>
+ <section className={styles.section} id="notes"><div className={styles.sectionHead}><div><div className={styles.eyebrow}>02 / LEARNING & DEV NOTES</div><h2>学习与开发笔记</h2></div><Link className={styles.link} href="/notes">浏览全部 ↗</Link></div><div className={styles.grid}>{portfolio.notes.map(n=><Link href={`/notes#${n.id}`} className={styles.card} key={n.id}><div className={styles.eyebrow}>{n.label}</div><h3>{n.title}</h3><p>{n.description}</p><span className={styles.link}>进入栏目 ↗</span></Link>)}</div></section>
+ <section className={styles.section}><div className={styles.sectionHead}><div><div className={styles.eyebrow}>03 / TOOLKIT</div><h2>开发工具箱</h2></div><Link className={styles.link} href="/toolkit">查看工具箱 ↗</Link></div><div className={styles.grid}>{portfolio.toolkit.map(t=><Link className={styles.card} href="/toolkit" key={t.title}><h3>{t.title}</h3><p>{t.description}</p></Link>)}</div></section>
+ <section className={styles.section}><div className={styles.sectionHead}><div><div className={styles.eyebrow}>04 / JOURNEY</div><h2>从学习到独立开发</h2></div><Link className={styles.link} href="/about">关于我 ↗</Link></div><div className={styles.timeline}>{portfolio.journey.map(j=><article key={j.title}><div className={styles.mono}>{j.date}</div><h3>{j.title}</h3><p style={{color:"#a5afc3",fontSize:14}}>{j.description}</p></article>)}</div></section>
+ <section className={styles.section}><div className={styles.sectionHead}><div><div className={styles.eyebrow}>05 / CONTACT</div><h2>联系我</h2></div><Link className={styles.button} href="/about#contact">联系方式与简历 ↗</Link></div><p style={{color:"#a5afc3"}}>GitHub 已提供；简历和公开联系邮箱待确认。</p></section></Shell>
 }
