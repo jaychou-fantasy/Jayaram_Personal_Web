@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: 'self'; frame-src blob: 'self'; object-src blob: 'self'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'"><title>交付与素材 · Jayaram</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090f19;color:#ebf2fe;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}header,nav,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:18px 3vw;border-bottom:1px solid #283648}strong{letter-spacing:.12em}header strong{margin-right:auto}button,a,input,select{font:inherit;color:inherit;background:#112036;border:1px solid #304360;padding:9px 14px;border-radius:7px;text-decoration:none;cursor:pointer}button:hover,a:hover,.active{background:#b5d6ff;color:#102033}main{padding:24px 3vw}h1{font-size:26px;margin:0 0 10px}small,#status{color:#9db1ca}nav{margin:18px 0}.bar{margin-bottom:15px}input{min-width:140px;flex:1;cursor:text}.grid{display:grid;grid-template-columns:minmax(260px,29%) 1fr;gap:18px}aside,article{height:67vh;overflow:auto;border:1px solid #25354c;border-radius:10px;background:#0e1726}aside button{width:100%;text-align:left;display:block;overflow-wrap:anywhere;border:none;border-bottom:1px solid #25354c;border-radius:0;background:none;padding:12px 16px}aside button small{display:block}.active small,button:hover small{color:inherit}article{display:flex;flex-direction:column;min-width:0}#meta{padding:12px 18px;display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}#meta span{flex:1}#preview{flex:1;display:grid;place-items:center;min-height:0;overflow:auto;background:#080e17}video,iframe,img{width:100%;height:100%;border:0;object-fit:contain;min-height:0}#preview p{max-width:460px;padding:22px;white-space:pre-wrap;overflow-wrap:anywhere}#list p{padding:15px}#more{color:#77c9f3}#more:hover{color:#13253a}[hidden]{display:none!important}@media(max-width:760px){.grid{display:flex;flex-direction:column}aside{height:28vh}article{height:65vh}nav{gap:6px}button,select{padding:7px 10px}header strong{width:100%}}
+</style></head><body>
+<header><strong>✦　JAYARAM　 /　 ARCHIVE</strong><a href="/">作品集</a><button id="refresh">刷新交付</button></header>
+<main><h1>交付与素材</h1><div id="status" role="status">正在核对本机访问权限…</div>
+<nav id="tabs"></nav><div class="bar"><input type="search" id="q" aria-label="搜索" placeholder="搜索地图、编号、文件名或素材"><select id="type" aria-label="类型"><option value="">全部类型</option><option>PDF</option><option>视频</option><option>图纸</option><option>素材索引</option></select><span id="count"></span></div>
+<div class="grid"><aside id="list"></aside><article><div id="meta"></div><div id="preview"><p>选择左侧图纸或 PDF，即可在这里阅读。<br>原始模型不会上传。</p></div></article></div></main>
+<script>
+const $=id=>document.getElementById(id),el=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};
+let root,files=[],rows=[],zone='全部',limit=80,current,url,stamp='',version=0;
+function group(n){return /pelagos|^C\d+[-_]|西岸/i.test(n)?'Pelagos':/aster/i.test(n)?'ASTER':/nexus/i.test(n)?'NEXUS':'其他'}
+function date(t){return new Date(t).toLocaleString('zh-CN',{hour12:false})}
+async function show(r){let v=++version;current=r;draw();if(url)URL.revokeObjectURL(url);url=null;$('meta').replaceChildren(el('span',r.n));$('preview').replaceChildren();
+if(!r.f){$('preview').append(el('p',r.detail));return}
+try{let f=r.f;let parts=[];for(const id of f.parts){parts.push(await fetchPart(id));if(v!==version)return}let pdf=r.k==='PDF';url=URL.createObjectURL(new Blob(parts,{type:f.type}));let frame=el(pdf?'iframe':r.k==='视频'?'video':'img','');if(r.k==='视频')frame.controls=true;frame.title=r.n;frame.src=url;$('preview').append(frame);if(pdf){let a=el('a','大图阅读 ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';$('meta').append(a)}}catch{$('preview').append(el('p','无法载入文件，请刷新交付或检查授权。'))}}
+function draw(){let k=$('type').value,s=$('q').value.trim().toLowerCase().split(/\s+/);let data=zone==='素材'||k==='素材索引'?rows:files;let arr=data.filter(r=>(zone==='全部'||zone==='素材'||zone===r.g)&&(!k||k===r.k)&&s.every(w=>r.key.includes(w)));$('count').textContent=arr.length.toLocaleString()+' 项';let box=$('list');box.replaceChildren();if(!arr.length)box.append(el('p','暂无匹配内容'));for(let r of arr.slice(0,limit)){let b=el('button',r.n);b.append(el('small',r.g+' · '+r.k+(r.f?' · '+date(r.f.lastModified):'')));if(r===current)b.className='active';b.onclick=()=>show(r);box.append(b)}if(arr.length>limit){let b=el('button','继续加载');b.id='more';b.onclick=()=>{limit+=80;draw()};box.append(b)}}
+function tabs(){$('tabs').replaceChildren();for(let t of ['全部','Pelagos','ASTER','NEXUS','SF','素材']){let b=el('button',t);if(t===zone)b.className='active';b.onclick=()=>{zone=t;limit=80;$('type').value=t==='素材'?'素材索引':'';tabs();draw()};$('tabs').append(b)}}
+const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+let keys,pub,device;
+async function pair(){
+ const db=await new Promise((ok,no)=>{let q=indexedDB.open('delivery-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('identity');q.onsuccess=()=>ok(q.result);q.onerror=no});
+ keys=await new Promise((ok,no)=>{let q=db.transaction('identity').objectStore('identity').get('key');q.onsuccess=()=>ok(q.result);q.onerror=no});
+ if(!keys){keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);await new Promise((ok,no)=>{let t=db.transaction('identity','readwrite');t.objectStore('identity').add(keys,'key');t.oncomplete=ok;t.onabort=no})}
+ let raw=await crypto.subtle.exportKey('spki',keys.publicKey);device=await hash(raw);pub=b64(raw)
+}
+async function fetchPart(name){
+ const time=Date.now().toString(),msg=['archive/v1','read',name,time,await hash(new Uint8Array())].join('\n');
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,new TextEncoder().encode(msg));
+ const r=await fetch('/api/library',{method:'POST',cache:'no-store',headers:{'x-time':time,'x-device':pub,'x-proof':b64(sig),'x-operation':'read','x-item':name}});
+ if(!r.ok)throw Error(String(r.status));let b=await r.arrayBuffer();if(name.length===64&&await hash(b)!==name)throw Error('checksum');return b
+}
+async function sync(){
+ try{if(!device)await pair();const body=await fetchPart('manifest');let h=await hash(body);if(stamp===h)return;
+ const data=JSON.parse(new TextDecoder().decode(body));
+ files=data.items.map(x=>({...x,f:{...x,lastModified:Date.parse(x.modified+'+08:00')},key:[x.n,x.g,x.batch].join(' ').toLowerCase()}));
+ $('status').textContent='最近同步：'+data.updated.replace('T',' ')+' · 北京时间　 /　'+files.length+' 份交付';
+ tabs();draw();if(files.length)show(files[0]);
+ if(data.catalog){let a=[];for(let id of data.catalog)a.push(await fetchPart(id));let cat=JSON.parse(await new Response(new Blob(a).stream().pipeThrough(new DecompressionStream('gzip'))).text());rows=cat.rows.map(x=>({n:x[2],g:x[0],k:'素材索引',key:x.join(' ').toLowerCase(),detail:x.join(' · ')}));$('status').textContent+='　 /　'+rows.length.toLocaleString()+' 条索引';draw()}stamp=h;
+ }catch(e){if(e.message==='403'||e.message==='401'){++version;if(url)URL.revokeObjectURL(url);$('status').textContent='仅限已登记的浏览器';$('preview').replaceChildren(el('p','把下方设备编号发给阿鸿确认。授权后点刷新交付。\n\n'+device));$('meta').replaceChildren();files=[];rows=[];stamp='';draw()}else $('status').textContent='暂时无法同步，请稍后刷新。'}
+}
+$('refresh').onclick=sync;$('q').oninput=()=>{limit=80;draw()};$('type').onchange=()=>{if($('type').value==='素材索引')zone='素材';else if(zone==='素材')zone='全部';tabs();draw()};sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+</script></body></html>
